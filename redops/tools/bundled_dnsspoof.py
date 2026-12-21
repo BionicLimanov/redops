@@ -72,14 +72,21 @@ def build_a_response(query: bytes, ip: str, ttl: int = 60):
 
 
 def match_domain(name: str, rules: dict):
-    """Exact or suffix match; '*.base' patterns match any subdomain of base."""
+    """Exact or suffix match; '*.base' patterns match any subdomain of base.
+
+    A '*' rule is a full-hijack fallback (matched last, after the specific
+    rules) - used by the MITM wizard to hijack every DNS query automatically.
+    """
     for pattern, ip in rules.items():
         if pattern.startswith("*."):
             base = pattern[2:]
             if name == base or name.endswith("." + base):
                 return ip
-        elif name == pattern or name.endswith("." + pattern):
+        elif pattern != "*" and (name == pattern
+                                 or name.endswith("." + pattern)):
             return ip
+    if "*" in rules:
+        return rules["*"]
     return None
 
 

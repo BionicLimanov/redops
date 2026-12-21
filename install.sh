@@ -33,10 +33,19 @@ FULL=0
 export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
 mkdir -p "$TMPDIR"
 
-say()  { printf '\n=== %s ===\n' "$1"; }
-ok()   { printf '  [OK]   %s\n' "$1"; }
-miss() { printf '  [MISS] %s\n' "$1"; }
-note() { printf '  [..]   %s\n' "$1"; }
+# Colour output when (and only when) attached to a terminal and NO_COLOR is
+# unset. Piped output (e.g. streamed into a session log) stays clean.
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != "dumb" ]; then
+  C_OK='\033[32m'; C_MISS='\033[31m'; C_NOTE='\033[33m'
+  C_HEAD='\033[1;36m'; C_OFF='\033[0m'
+else
+  C_OK=''; C_MISS=''; C_NOTE=''; C_HEAD=''; C_OFF=''
+fi
+
+say()  { printf "\n${C_HEAD}=== %s ===${C_OFF}\n" "$1"; }
+ok()   { printf "  ${C_OK}[OK]${C_OFF}   %s\n" "$1"; }
+miss() { printf "  ${C_MISS}[MISS]${C_OFF} %s\n" "$1"; }
+note() { printf "  ${C_NOTE}[..]${C_OFF}   %s\n" "$1"; }
 
 if ! command -v pkg >/dev/null 2>&1; then
   echo "[!] This does not look like Termux (pkg not found). Aborting."

@@ -21,6 +21,7 @@ capability cache afterwards so menus reflect reality.
 
 from . import runner
 from . import sysinfo
+from . import ui
 from .config import PROJECT_ROOT
 
 INSTALL_SH = PROJECT_ROOT / "install.sh"
@@ -61,10 +62,10 @@ def run_setup(app, full: bool = False):
     session.finding("setup", f"tools available after setup: {len(installed)}")
 
     print("\n=== Setup summary ===")
-    print(f"  tools now available: {', '.join(installed) or 'none'}")
+    print(f"  tools now available: {ui.green(', '.join(installed)) or ui.dim('none')}")
     missing = sysinfo.missing_tools(app.caps)
     if missing:
-        print(f"  still missing      : {', '.join(missing)}")
+        print(f"  still missing      : {ui.red(', '.join(missing))}")
     print("\nNotes:")
     print("  * Source builds (aircrack-ng/reaver/hcx tools) need --full and")
     print("    take 10-40 min on-device. Failures are recorded, never fatal.")

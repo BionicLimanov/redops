@@ -34,6 +34,7 @@ DEFAULTS = {
         "deauth_seconds": 0,        # 0 = run until cancelled
         "bt_scan_seconds": 12,
         "reaver_delay": 1,
+        "wps_pin_minutes": 5,       # auto-fallback PIN brute force budget
         "mitm_port": 8080,
     },
     "logging": {

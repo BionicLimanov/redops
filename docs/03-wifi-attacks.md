@@ -64,7 +64,24 @@ Status board:
 
 - Pixie dust currently captures on the AP channel only; multi-channel
   capture (honeypot-style) is a v0.2 candidate.
-- `dnsspoof` integration (DNS hijack alongside ARP) not wired yet — the
-  bundled spoofer covers ARP only. Candidate feature.
+- ~~dnsspoof integration not wired~~ DONE 2026-12-21: `bundled_dnsspoof.py`
+  is wired into the MITM wizard; the wizard now defaults to a FULL DNS
+  hijack (`*` rule -> our IP) with no manual rule entry.
 - consider `--deauth <count>` semantics if users want finite floods without
   timer (currently duration-based via runner timeout).
+
+## One-click automation (2026-12-21)
+
+All wizards are now prompt-free by design (user directive: automate
+everything that can be automated):
+
+- interface: auto-picked (wifi-name preference); prompt only if none exists
+- AP target: cached scan -> auto scan -> strongest WPS-capable AP;
+  frequency-in-MHz normalised to channel 1-14; BSSID typing is last resort
+- gateway: auto-detected via `ip route`
+- MITM victim: auto-picked from the kernel neighbour/ARP table
+  (`recon.live_hosts`), typed IP only as last resort
+- WPS: pixie dust first, automatic fallback to online brute force with a
+  config budget (`attack.wps_pin_minutes`)
+- recon: runs wifi + network + bluetooth scans, skips what is unavailable
+- manual typing now only ever happens as a true last resort

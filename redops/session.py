@@ -6,12 +6,14 @@ summary on graceful shutdown (Ctrl+C or menu exit).
 """
 
 import datetime
+import re
 import threading
 from collections import deque
 
 from .config import LOG_DIR
 
 MAX_CONTEXT_EVENTS = 200
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 
 class Session:
@@ -56,7 +58,12 @@ class Session:
         self._events.append(line)
 
     def tool_line(self, line: str):
-        """Raw engine output, truncated, no timestamp spam."""
+        """Raw engine output, truncated, no timestamp spam.
+
+        ANSI colour codes are stripped so streamed engine/installer output
+        stays clean in the TXT session log.
+        """
+        line = _ANSI_RE.sub("", line)
         if len(line) > 300:
             line = line[:297] + "..."
         self._write("    | " + line)

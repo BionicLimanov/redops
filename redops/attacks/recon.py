@@ -41,6 +41,46 @@ def subnet_cidr(gateway_ip: str):
     return f"{parts[0]}.{parts[1]}.{parts[2]}.0/24"
 
 
+def live_hosts(exclude=()):
+    """Hosts the kernel already knows about (neighbour/ARP table).
+
+    No root and no port scan needed - after any normal traffic the ARP
+    table contains the live devices on our subnet. Used by the MITM wizard
+    to auto-pick a victim without asking the user to type an IP.
+    """
+    hosts = []
+    seen = set()
+    try:
+        out = subprocess.run(["ip", "neigh"], capture_output=True, text=True,
+                             timeout=4).stdout
+        for line in out.splitlines():
+            parts = line.split()
+            if len(parts) >= 5 and "." in parts[0]:
+                ip = parts[0]
+                mac = ""
+                if "lladdr" in parts:
+                    mac = parts[parts.index("lladdr") + 1]
+                if ip not in exclude and ip not in seen and mac:
+                    seen.add(ip)
+                    hosts.append({"ip": ip, "mac": mac})
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        pass
+    if not hosts:
+        # fallback: /proc/net/arp (IP addr, service, flags, hw addr, mask, dev)
+        try:
+            with open("/proc/net/arp", "r", encoding="utf-8",
+                      errors="ignore") as fh:
+                for line in fh.readlines()[1:]:
+                    parts = line.split()
+                    if len(parts) >= 6 and parts[3] != "00:00:00:00:00:00":
+                        if parts[0] not in exclude and parts[0] not in seen:
+                            seen.add(parts[0])
+                            hosts.append({"ip": parts[0], "mac": parts[3]})
+        except OSError:
+            pass
+    return hosts
+
+
 def wifi_scan(app):
     """Scan nearby wifi APs.
 
@@ -106,13 +146,10 @@ def network_scan(app, subnet=None):
     session.kv("default_gateway", gw or "unknown")
     session.kv("local_ip", my_ip or "unknown")
     if not subnet:
-        subnet = subnet_cidr(gw)
-    if not subnet:
-        session.event("network scan: could not derive subnet - enter manually", "WARN")
-        try:
-            subnet = input("  subnet [192.168.1.0/24]: ").strip() or "192.168.1.0/24"
-        except (EOFError, KeyboardInterrupt):
-            return []
+        # fully automatic: derive from the default route, else from our own
+        # source address, else a sane default. No user input.
+        subnet = subnet_cidr(gw) or subnet_cidr(my_ip) or "192.168.1.0/24"
+        session.event(f"network scan: subnet auto-derived: {subnet}")
 
     if not shutil.which("nmap"):
         session.event("network scan: nmap not installed - run setup (menu 9)", "WARN")
@@ -136,20 +173,16 @@ def network_scan(app, subnet=None):
     scan["network"] = hosts
     app.config.save_scan(scan)
 
-    # optional deeper scan on one host
+    # automatic deeper scan: first discovered host, shallow top-ports
     if hosts:
-        try:
-            pick = input("  port-scan a host? [ip or Enter to skip]: ").strip()
-        except (EOFError, KeyboardInterrupt):
-            pick = ""
-        if pick:
-            session.event(f"port scan: nmap -sT -Pn --top-ports 200 {pick}")
-            res2 = runner.run(
-                ["nmap", "-sT", "-Pn", "--top-ports", "200", pick], timeout=300
-            )
-            session.tool_line("\n".join(res2.text().splitlines()[-40:]))
-            scan.setdefault("portscan", {})[pick] = res2.text()[-4000:]
-            app.config.save_scan(scan)
+        pick = hosts[0]["ip"]
+        session.event(f"port scan (auto): nmap -sT -Pn --top-ports 100 {pick}")
+        res2 = runner.run(
+            ["nmap", "-sT", "-Pn", "--top-ports", "100", pick], timeout=120
+        )
+        session.tool_line("\n".join(res2.text().splitlines()[-40:]))
+        scan.setdefault("portscan", {})[pick] = res2.text()[-4000:]
+        app.config.save_scan(scan)
     return hosts
 
 

@@ -101,6 +101,8 @@ send the DIAG file back), then `docs/06-testing-release.md`.
 | 2026-12-21 | Installer v0.3: login-free source fetching (codeload tarballs first, `GIT_TERMINAL_PROMPT=0` clone fallback), corrected repo owners (`ZerBea` not `ZerBecker`, `kimocoder/bully` not dead `dvidster/bully`) | v0.2 used 404 GitHub URLs → git prompted for a GitHub login on the device; user reported "repo yang harus login" |
 | 2026-12-21 | CLI bootstrap hardened: capability scan + session log failures now print traceback and fall back (empty profile / _NullSession) instead of exiting silently | on-device `python3 redops.py` exited with zero output because the last-resort handler printed nothing when the exception happened before the session existed |
 | 2026-12-21 | Added `bundled_dnsspoof.py` (stdlib DNS responder) | dsniff is gone upstream; keeps DNS-hijack part of MITM alive (needs root for UDP/53) |
+| 2026-12-21 | ANSI colour layer (`redops/ui.py`, install.sh) with auto-disable (non-tty / NO_COLOR / dumb TERM); session log strips ANSI so TXT stays clean | user asked for "lebih berwarna"; colours must never pollute logs |
+| 2026-12-21 | One-click automation audit: interface auto-picked, AP auto-selected (strongest WPS), gateway auto-detected, victim auto-picked from kernel ARP/neighbour table, full DNS hijack default (`*` rule), pixie dust auto-falls back to PIN brute force, recon runs every available scan, no manual typing except true last resorts | user: "jangan sampai user mengisi manual - audit semua flow, yang bisa diotomasikan diotomasikan" |
 
 ## Known risks / open questions
 

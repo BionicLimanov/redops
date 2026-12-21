@@ -209,22 +209,34 @@ def summary_line(caps: dict) -> str:
 
 
 def print_summary(caps: dict):
+    from . import ui
     tools = caps.get("tools", {})
     missing = missing_tools(caps)
     print("  Capabilities")
-    print(f"    root access      : {'YES' if caps.get('root') else 'no'}")
-    print(f"    wireless ifaces  : {', '.join(caps.get('interfaces') or []) or 'none detected'}")
+    root = caps.get("root")
+    print("    root access      : "
+          + (ui.green("YES") if root else ui.dim("no")))
+    ifaces = ", ".join(caps.get("interfaces") or []) or ui.dim("none detected")
+    print(f"    wireless ifaces  : {ifaces}")
     print(f"    monitor mode     : {caps.get('monitor', '?')}")
-    print(f"    tools installed  : {len(installed_tools(caps))}/{len(tools)}")
+    n = len(installed_tools(caps))
+    count = ui.green(f"{n}/{len(tools)}") if n * 2 >= len(tools) \
+        else ui.yellow(f"{n}/{len(tools)}")
+    print(f"    tools installed  : {count}")
     if missing:
         print(f"    missing tools    : {', '.join(missing[:8])}"
               + (" ..." if len(missing) > 8 else ""))
     bt = caps.get("bluetooth", {})
-    print(f"    bluetooth        : {'available' if bt.get('available') else 'not available'}"
-          + (f" (powered: {'yes' if bt.get('powered') else 'no'})" if bt.get("powered") is not None else ""))
+    bt_state = ui.green("available") if bt.get("available") \
+        else ui.dim("not available")
+    powered = ""
+    if bt.get("powered") is not None:
+        powered = " (powered: " + (ui.green("yes") if bt.get("powered")
+                                   else ui.dim("no")) + ")"
+    print(f"    bluetooth        : {bt_state}{powered}")
     ol = caps.get("ollama", {})
     if ol.get("reachable"):
         models = ", ".join(ol.get("models", [])[:3]) or "?"
-        print(f"    ollama           : reachable (models: {models})")
+        print(f"    ollama           : {ui.green('reachable')} (models: {models})")
     else:
-        print("    ollama           : not reachable")
+        print(f"    ollama           : {ui.dim('not reachable')}")
