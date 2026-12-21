@@ -1,0 +1,107 @@
+# 00 — MASTER WORK ORDER (RedOps)
+
+> **Resume protocol for AI agents / developers:** read this file first, then
+> the module work order matching the task. Each module file contains scope,
+> spec, acceptance criteria and a status board. Update the status board in
+> the file you touch, and append to the decision log below. Do not rewrite
+> completed sections; add notes instead.
+
+## Project identity
+
+- **Name:** RedOps — one-click red team toolkit
+- **Target runtime:** Termux on Android (target device: Android 16)
+- **Language:** Python 3, **stdlib only** (no pip dependencies by design)
+- **CLI language:** English (user decision 2026-12-21)
+- **Entry point:** `redops.py` → `redops/cli.py`
+- **Session logs:** `logs/SESS_<timestamp>_OP.txt` (one file per session)
+
+## Target device profile (confirmed 2026-12-21)
+
+- **Device:** Infinix GT 30 Pro
+- **SoC:** MediaTek Dimensity 8350
+- **OS:** XOS on Android (user reports Android 16)
+- **Root:** unknown — stock XOS normally ships unrooted. Confirm with
+  `python3 redops.py --diagnose` (task T-00) before promising attack results.
+- **Implications:**
+  * Internal MediaTek WiFi: monitor mode without root is unlikely →
+    pixie dust / deauth / ARP MITM degrade unless rooted (Magisk) or a
+    supported USB OTG adapter is used.
+  * Bluetooth via bluez normally works without root.
+  * XOS kills background apps aggressively → wake lock handling is built in
+    (`termux-wake-lock`, best effort) and battery-optimization advice is in
+    the diagnostic report.
+- **Ollama:** already present on the device with model `qwen3.5:0.8b`
+  (user statement). Assistant has a fallback prompt if the tag is missing.
+
+## Confirmed user decisions (2026-12-21)
+
+1. Capability handling: **auto-detect** at startup, degrade gracefully.
+2. Modules in v1: recon, pixie dust + WPS PIN, jammer/deauth, hijack/MITM,
+   bluetooth attacks (all five selected).
+3. Dependencies: **full install via `pkg`**, graceful degradation when a
+   package is unavailable.
+4. Ollama (`qwen3.5:0.8b`): **both** automatic session summary **and**
+   interactive assistant.
+5. Logging: **one TXT per session** + summary, finalized on graceful exit.
+6. CLI in **English**.
+
+## Architecture overview
+
+```
+cli.py (menu/wizards/signals)
+ ├─ sysinfo.py      capability detection (cached 1h in ~/.redops)
+ ├─ session.py      live TXT logging + finalize()
+ ├─ runner.py       subprocess registry: streaming, CANCEL event, kill-group
+ ├─ attacks/*       recon | wps | jammer | mitm | bluetooth
+ ├─ installer.py    pkg-based setup (menu 9 / --setup)
+ ├─ diagnostics.py  --diagnose: shareable capability/diagnostic report
+ ├─ report.py       closing report + optional LLM summary
+ ├─ assistant.py    Ollama chat copilot (session-aware)
+ └─ tools/          bundled_arpspoof.py, sslstrip.py (stdlib fallbacks)
+```
+
+Key invariants (do not break):
+- Every spawned engine goes through `runner.run*` so Ctrl+C can kill it.
+- Every attack writes findings via `session.finding(...)` / `session.event(...)`.
+- `App.shutdown()` is idempotent and always finalizes the session TXT.
+- Monitor-mode interfaces are tracked in `App.mon_interfaces` and restored
+  on shutdown.
+
+## Status board
+
+| Module file | Scope | Code status |
+|-------------|-------|-------------|
+| 01-foundation.md | config, runner, session, sysinfo | implemented — pending device test |
+| 02-installer.md | installer.py + install.sh | implemented — pending device test |
+| 03-wifi-attacks.md | recon, wps, jammer, mitm | implemented — pending device test |
+| 04-bluetooth.md | bluetooth module | implemented — pending device test |
+| 05-ollama.md | assistant, report, ollama_client | implemented — pending device test |
+| 06-testing-release.md | on-device test checklist, v0.1.0 | checklist defined — not executed |
+
+**Nothing has been executed on a real device yet.** The next session should
+start with T-00 (`python3 redops.py --diagnose` on the Infinix GT 30 Pro,
+send the DIAG file back), then `docs/06-testing-release.md`.
+
+## Decision log
+
+| Date | Decision | Reason |
+|------|----------|--------|
+| 2026-12-21 | Python stdlib-only, no pip | Termux reliability; user chose full-pkg install but tool itself must not need pip |
+| 2026-12-21 | Ctrl+C during attack = stop attack + return to menu; Ctrl+C at menu = full graceful shutdown | keeps one-click flow usable; shutdown still guaranteed via menu 0 |
+| 2026-12-21 | Bundled ARP spoofer + sslstrip as stdlib fallbacks | dsniff/sslstrip may be unavailable in Termux repo |
+| 2026-12-21 | Pixie dust chain: hcxdumptool → hcxpcap*tool → pixiewps, with reaver fallback advice | pixiewps availability varies by repo state |
+| 2026-12-21 | LLM summary auto-generated on shutdown only if Ollama reachable (no prompt) | one-click spirit; can't prompt during signal handling |
+| 2026-12-21 | Added `--diagnose` mode + wake-lock handling for the Infinix GT 30 Pro target | device adaptation: stock XOS likely unrooted (degraded attacks must be explained, not mysterious); long attacks must survive Doze; DIAG file = shareable triage artifact |
+| 2026-12-21 | Assistant offers fallback to an available model when configured tag is missing | user's Ollama tag may differ from `qwen3.5:0.8b` spelling |
+
+## Known risks / open questions
+
+- `pixiewps` and some packages (mdk3, bettercap, bully, dsniff) may not
+  exist in the current Termux repo → installer marks them failed, modules
+  degrade. Verify on device (task T-06 in 06-testing-release.md).
+- hcxdumptool channel handling: we set the channel via `iw dev ... set
+  channel` instead of relying on a hcxdumptool flag. Verify on device.
+- Android BT stack may refuse `bluetoothctl system-alias` without root.
+- Android 16 WiFi driver monitor-mode support varies per device.
+- Ollama model tag `qwen3.5:0.8b` is user-specified; if unavailable the
+  assistant prints available models and suggests `ollama pull`.

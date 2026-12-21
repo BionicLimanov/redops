@@ -1,0 +1,13 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Runtime artifacts (session logs, diagnostics, local state)
+logs/
+diagnostics/
+.redops/
+
+# OS noise
+Thumbs.db
+.DS_Store
