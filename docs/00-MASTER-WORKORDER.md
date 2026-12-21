@@ -98,6 +98,8 @@ send the DIAG file back), then `docs/06-testing-release.md`.
 | 2026-12-21 | Added `--diagnose` mode + wake-lock handling for the Infinix GT 30 Pro target | device adaptation: stock XOS likely unrooted (degraded attacks must be explained, not mysterious); long attacks must survive Doze; DIAG file = shareable triage artifact |
 | 2026-12-21 | Assistant offers fallback to an available model when configured tag is missing | user's Ollama tag may differ from `qwen3.5:0.8b` spelling |
 | 2026-12-21 | Installer rewritten as tiered installer verified against live apt indexes (packages.termux.dev) | Termux moved root tools to `termux-root` repo and removed aircrack-ng/reaver/bully/hcx*/dsniff/bettercap/mdk3/bluez from all repos — old pkg list guaranteed "not in repo" failures; now tier 1 = repo packages only, tier 2 (`--full`) = source builds, tier 3 = bundled stdlib fallbacks |
+| 2026-12-21 | Installer v0.3: login-free source fetching (codeload tarballs first, `GIT_TERMINAL_PROMPT=0` clone fallback), corrected repo owners (`ZerBea` not `ZerBecker`, `kimocoder/bully` not dead `dvidster/bully`) | v0.2 used 404 GitHub URLs → git prompted for a GitHub login on the device; user reported "repo yang harus login" |
+| 2026-12-21 | CLI bootstrap hardened: capability scan + session log failures now print traceback and fall back (empty profile / _NullSession) instead of exiting silently | on-device `python3 redops.py` exited with zero output because the last-resort handler printed nothing when the exception happened before the session existed |
 | 2026-12-21 | Added `bundled_dnsspoof.py` (stdlib DNS responder) | dsniff is gone upstream; keeps DNS-hijack part of MITM alive (needs root for UDP/53) |
 
 ## Known risks / open questions

@@ -46,14 +46,21 @@ Verified against the live apt indexes (2026-12-21):
 
 ### Tier 2 — source builds (`bash install.sh --full`, +10-40 min)
 
-| Tool | Source | Notes |
-|------|--------|-------|
-| aircrack-ng 1.7 | download.aircrack-ng.org tarball, GitHub release mirror | sbin→bin symlinks created |
-| reaver | github.com/t6x/reaver-wps-fork-t6x | maintained fork |
-| bully | github.com/dvidster/bully | WPS alternative |
-| hcxdumptool | github.com/ZerBecker/hcxdumptool | pixie capture |
-| hcxtools | github.com/ZerBecker/hcxtools | conversion chain |
-| bluez | github.com/bluez/bluez (meson, -Dudev=false) | EXPERIMENTAL — ell/udev missing upstream |
+Login-free by design (v0.3, after the "repo yang harus login" incident):
+GitHub archives are downloaded as plain tarballs via `codeload.github.com`
+(curl never prompts for credentials) and verified with `tar tzf`;
+`git clone` is only a fallback and runs with `GIT_TERMINAL_PROMPT=0` so a
+dead repo fails fast instead of asking for a GitHub login.
+
+| Tool | Source (correct, verified 2026-12-21) | Build | Notes |
+|------|--------------------------------------|-------|-------|
+| aircrack-ng 1.7 | official tarball → GitHub release → codeload `refs/tags/1.7` | autotools | sbin→bin symlinks created |
+| reaver | `t6x/reaver-wps-fork-t6x` | autotools (`src/configure`) | worked on device |
+| bully | `kimocoder/bully` (`refs/tags/1.4-00`) — `dvidster/bully` is DEAD (404→login prompt) | plain Makefile + copy binary | maintained fork (Debian/Kali) |
+| hcxdumptool | `ZerBea/hcxdumptool` — `ZerBecker` was a typo (404→login prompt) | plain Makefile + copy binary | |
+| hcxtools | `ZerBea/hcxtools` — same typo fix | plain Makefile + copy binaries | hcxpcapngtool/hcxpcaptool/hcxhashtool |
+| ell | `git.kernel.org/pub/scm/libs/ell/ell.git` (no login) | meson | bluez dependency |
+| bluez | `bluez/bluez` | meson | EXPERIMENTAL: meson is NOT in termux repos → installed via `pip install meson` best effort |
 
 ### Tier 3 — bundled stdlib fallbacks (nothing to install)
 

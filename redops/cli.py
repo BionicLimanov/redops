@@ -14,6 +14,7 @@ import re
 import shutil
 import signal
 import sys
+import traceback
 
 from . import __version__
 from . import assistant as assistant_mod
@@ -98,6 +99,42 @@ def _is_ip(value: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# fallback session: if the real session log cannot be created (disk/permission
+# problem), the CLI must still run and, above all, NEVER exit silently.
+# ---------------------------------------------------------------------------
+
+class _NullSession:
+    """No-op session used when the real session log is unavailable."""
+
+    path = "(session log unavailable)"
+    current_section = None
+
+    def event(self, msg, level="INFO"):
+        pass
+
+    def tool_line(self, line):
+        pass
+
+    def section(self, title):
+        self.current_section = title
+
+    def finding(self, category, text):
+        pass
+
+    def kv(self, key, value):
+        pass
+
+    def blank(self):
+        pass
+
+    def context_text(self, limit=120):
+        return ""
+
+    def finalize(self, footer=""):
+        pass
+
+
+# ---------------------------------------------------------------------------
 # application
 # ---------------------------------------------------------------------------
 
@@ -114,11 +151,28 @@ class App:
     # -- bootstrap ----------------------------------------------------------
     def bootstrap(self):
         host = self.config.get("ollama", "host")
-        self.caps = sysinfo.collect(ollama_host=host)
+        try:
+            self.caps = sysinfo.collect(ollama_host=host)
+        except Exception as exc:
+            # never die silently: show the error, continue with an empty
+            # profile so the menu still works and the user sees what broke
+            print(f"[!] capability scan failed: {exc}")
+            traceback.print_exc()
+            self.caps = {
+                "root": False, "interfaces": [], "monitor": "no",
+                "tools": {}, "bluetooth": {"available": False, "powered": None},
+                "android": {}, "usb": [],
+                "ollama": {"reachable": False, "models": []},
+            }
         self._llm_ok = bool(self.caps.get("ollama", {}).get("reachable")) \
             and bool(self.config.get("ollama", "enabled"))
-        self.session = Session(
-            caps_summary=sysinfo.summary_line(self.caps), tag="OP")
+        try:
+            self.session = Session(
+                caps_summary=sysinfo.summary_line(self.caps), tag="OP")
+        except Exception as exc:
+            print(f"[!] session log unavailable: {exc}")
+            traceback.print_exc()
+            self.session = _NullSession()
         self.session.event(
             f"redops {__version__} started (pid {os.getpid()})", "OK")
         signal.signal(signal.SIGINT, self._sigint)
@@ -471,6 +525,9 @@ def main(argv=None):
         app.shutdown("interrupt")
         return 0
     except Exception as exc:  # last-resort: never lose the session log
+        # ALWAYS print to the terminal - a silent exit hides the real bug
+        print(f"[!] RedOps fatal error: {exc}", file=sys.stderr)
+        traceback.print_exc()
         try:
             app.session.event(f"fatal error: {exc}", "ERR")
         except Exception:
