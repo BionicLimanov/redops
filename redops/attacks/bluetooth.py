@@ -14,8 +14,10 @@ from . import recon
 
 def _require(app, tool: str) -> bool:
     if not shutil.which(tool):
-        app.session.event(f"bluetooth: {tool} not installed - run setup (menu 9)",
-                          "WARN")
+        app.session.event(
+            f"bluetooth: {tool} not installed - bluez was removed from the "
+            "official Termux repos; try 'bash install.sh --full' "
+            "(experimental source build)", "WARN")
         return False
     return True
 

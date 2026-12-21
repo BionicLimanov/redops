@@ -138,7 +138,7 @@ def run(app):
     # -- bluetooth ------------------------------------------------------------------
     w("[Bluetooth]")
     bt = caps.get("bluetooth", {})
-    w(f"  bluez tools     : {'available' if bt.get('available') else 'missing (pkg install bluez)'}")
+    w(f"  bluez tools     : {'available' if bt.get('available') else 'missing (removed from Termux repos; try install.sh --full)'}")
     if bt.get("powered") is not None:
         w(f"  adapter powered : {'yes' if bt['powered'] else 'no (enable Bluetooth)'}")
     w()
@@ -186,7 +186,9 @@ def run(app):
         verdict.append("Missing tools: " + ", ".join(missing)
                        + " -> run setup (menu 9) first.")
     if not bt.get("available"):
-        verdict.append("Bluetooth module disabled - pkg install bluez.")
+        verdict.append("Bluetooth module disabled - bluez was removed from all "
+                       "Termux repos; try 'bash install.sh --full' (experimental "
+                       "source build), otherwise bluetooth attacks degrade.")
     if not ol.get("reachable"):
         verdict.append("Ollama not reachable - start it with 'ollama serve'.")
     elif models and not any(m.split(":")[0] == cfg_model.split(":")[0]

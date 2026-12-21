@@ -28,7 +28,9 @@
   * Internal MediaTek WiFi: monitor mode without root is unlikely →
     pixie dust / deauth / ARP MITM degrade unless rooted (Magisk) or a
     supported USB OTG adapter is used.
-  * Bluetooth via bluez normally works without root.
+  * Bluetooth: bluez was REMOVED from all Termux repos (verified
+    2026-12-21) - BT attacks need the experimental `install.sh --full`
+    source build, otherwise the module degrades.
   * XOS kills background apps aggressively → wake lock handling is built in
     (`termux-wake-lock`, best effort) and battery-optimization advice is in
     the diagnostic report.
@@ -55,11 +57,11 @@ cli.py (menu/wizards/signals)
  ├─ session.py      live TXT logging + finalize()
  ├─ runner.py       subprocess registry: streaming, CANCEL event, kill-group
  ├─ attacks/*       recon | wps | jammer | mitm | bluetooth
- ├─ installer.py    pkg-based setup (menu 9 / --setup)
+ ├─ installer.py    streams install.sh (menu 9 / --setup, fast/full tiers)
  ├─ diagnostics.py  --diagnose: shareable capability/diagnostic report
  ├─ report.py       closing report + optional LLM summary
  ├─ assistant.py    Ollama chat copilot (session-aware)
- └─ tools/          bundled_arpspoof.py, sslstrip.py (stdlib fallbacks)
+ └─ tools/          bundled_arpspoof.py, bundled_dnsspoof.py, sslstrip.py
 ```
 
 Key invariants (do not break):
@@ -74,7 +76,7 @@ Key invariants (do not break):
 | Module file | Scope | Code status |
 |-------------|-------|-------------|
 | 01-foundation.md | config, runner, session, sysinfo | implemented — pending device test |
-| 02-installer.md | installer.py + install.sh | implemented — pending device test |
+| 02-installer.md | installer.py + install.sh | v0.2 repo-verified — pending device test |
 | 03-wifi-attacks.md | recon, wps, jammer, mitm | implemented — pending device test |
 | 04-bluetooth.md | bluetooth module | implemented — pending device test |
 | 05-ollama.md | assistant, report, ollama_client | implemented — pending device test |
@@ -95,12 +97,17 @@ send the DIAG file back), then `docs/06-testing-release.md`.
 | 2026-12-21 | LLM summary auto-generated on shutdown only if Ollama reachable (no prompt) | one-click spirit; can't prompt during signal handling |
 | 2026-12-21 | Added `--diagnose` mode + wake-lock handling for the Infinix GT 30 Pro target | device adaptation: stock XOS likely unrooted (degraded attacks must be explained, not mysterious); long attacks must survive Doze; DIAG file = shareable triage artifact |
 | 2026-12-21 | Assistant offers fallback to an available model when configured tag is missing | user's Ollama tag may differ from `qwen3.5:0.8b` spelling |
+| 2026-12-21 | Installer rewritten as tiered installer verified against live apt indexes (packages.termux.dev) | Termux moved root tools to `termux-root` repo and removed aircrack-ng/reaver/bully/hcx*/dsniff/bettercap/mdk3/bluez from all repos — old pkg list guaranteed "not in repo" failures; now tier 1 = repo packages only, tier 2 (`--full`) = source builds, tier 3 = bundled stdlib fallbacks |
+| 2026-12-21 | Added `bundled_dnsspoof.py` (stdlib DNS responder) | dsniff is gone upstream; keeps DNS-hijack part of MITM alive (needs root for UDP/53) |
 
 ## Known risks / open questions
 
-- `pixiewps` and some packages (mdk3, bettercap, bully, dsniff) may not
-  exist in the current Termux repo → installer marks them failed, modules
-  degrade. Verify on device (task T-06 in 06-testing-release.md).
+- Repo reality (verified 2026-12-21 against packages.termux.dev):
+  iptables/tcpdump/iw/wireless-tools/wpa-supplicant/pixiewps live in the
+  `termux-root` repo (installer subscribes via `pkg install root-repo`);
+  aircrack-ng/reaver/bully/hcxdumptool/hcxtools/dsniff/bettercap/mdk3/
+  bluez are GONE from every repo → source builds (`--full`) or bundled
+  fallbacks. Verify on device (task T-06 in 06-testing-release.md).
 - hcxdumptool channel handling: we set the channel via `iw dev ... set
   channel` instead of relying on a hcxdumptool flag. Verify on device.
 - Android BT stack may refuse `bluetoothctl system-alias` without root.

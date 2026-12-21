@@ -160,7 +160,9 @@ def bluetooth_scan(app, seconds=None):
     seconds = seconds or int(app.config.get("attack", "bt_scan_seconds", 12))
 
     if not shutil.which("bluetoothctl"):
-        session.event("bluetooth: bluetoothctl not installed - run setup (menu 9)", "WARN")
+        session.event("bluetooth: bluez is no longer in the official Termux "
+                      "repos - try 'bash install.sh --full' (experimental "
+                      "source build); bluetooth module degraded", "WARN")
         return []
 
     session.event(f"bluetooth inquiry {seconds}s ...")

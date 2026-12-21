@@ -1,84 +1,77 @@
-"""One-shot setup: install attack engines from the Termux package repo.
+"""Setup orchestrator for RedOps (menu 9 / --setup).
 
-Runs `pkg update` + `pkg install -y <pkg>` for every engine RedOps can use.
-Packages that do not exist in the repo (or fail to build) are recorded as
-missing; the platform degrades gracefully at runtime (see sysinfo.TOOLS).
+Single source of truth for what gets installed is `install.sh` in the
+project root (so the menu and a manual shell produce identical results):
+
+    bash install.sh         # tier 1: repo packages only (~2-5 min)
+    bash install.sh --full   # tier 2: + source builds (aircrack-ng, reaver,
+                             #         bully, hcxdumptool, hcxtools, bluez)
+
+Context (verified against packages.termux.dev, 2026-12-21):
+  * termux-main provides nmap/net-tools/dnsutils/termux-api/build tools.
+  * termux-root (subscribed via `pkg install root-repo`) provides
+    iptables/tcpdump/iw/wireless-tools/wpa-supplicant/pixiewps.
+  * aircrack-ng, reaver, bully, hcxdumptool, hcxtools, dsniff, bettercap,
+    mdk3 and bluez were REMOVED from the official repos -> source builds
+    (tier 2) or bundled Python fallbacks (tier 3, already in redops/tools/).
+
+This module streams install.sh into the session log and refreshes the
+capability cache afterwards so menus reflect reality.
 """
 
+from . import runner
 from . import sysinfo
-from .runner import run_stream
+from .config import PROJECT_ROOT
 
-# (package, purpose) - order = install priority
-PKGS = [
-    ("nmap", "network discovery & port scan"),
-    ("aircrack-ng", "deauth/jammer + capture engines (aireplay-ng, airodump-ng)"),
-    ("reaver", "WPS PIN brute force"),
-    ("hcxdumptool", "WPS / pixie-dust capture"),
-    ("hcxtools", "capture conversion (hcxpcapngtool / hcxpcaptool)"),
-    ("bluez", "bluetoothctl / hcitool / l2ping"),
-    ("dsniff", "arpspoof / dnsspoof (MITM)"),
-    ("iw", "monitor mode control"),
-    ("iptables", "port redirect for sslstrip"),
-    ("bettercap", "MITM suite (if packaged)"),
-    ("mdk3", "wifi flood toolkit (if packaged)"),
-    ("bully", "WPS alternative (if packaged)"),
-]
+INSTALL_SH = PROJECT_ROOT / "install.sh"
 
 
-def run_setup(app):
+def run_setup(app, full: bool = False):
     session = app.session
-    session.section("SETUP / INSTALL")
-    print("\n=== RedOps setup ===")
-    print("Installing attack engines from the Termux repo. This can take a while.\n")
+    mode = "FULL (repo + source builds)" if full else "FAST (repo packages)"
+    session.section(f"SETUP / INSTALL - {mode}")
 
-    # 1) refresh package lists (best effort, 3 min cap)
-    print("[*] pkg update ...")
-    code, cancelled, _ = run_stream(
-        ["pkg", "update", "-y"], timeout=180,
+    if not INSTALL_SH.exists():
+        session.event("setup: install.sh not found next to the project root",
+                      "ERR")
+        print("[!] install.sh missing from the project directory")
+        return {"error": "install.sh missing"}
+
+    cmd = ["bash", str(INSTALL_SH)] + (["--full"] if full else [])
+    print(f"[*] Running: {' '.join(cmd)}")
+    print("    Output is streamed into the session log. This can take a while.\n")
+    session.event("setup: " + " ".join(cmd))
+
+    code, cancelled, _ = runner.run_stream(
+        cmd,
+        timeout=None if full else 900,
         on_line=lambda ln: session.tool_line(ln),
     )
+
     if cancelled:
-        session.event("setup: pkg update cancelled", "WARN")
+        session.event("setup: cancelled by user", "WARN")
     elif code == 0:
-        session.event("setup: package lists refreshed", "OK")
+        session.event("setup: installer finished", "OK")
     else:
-        session.event(f"setup: pkg update failed (code {code}) - continuing", "WARN")
+        session.event(f"setup: installer exited with code {code}", "WARN")
 
-    # 2) install each package
-    results = {}
-    for pkg, purpose in PKGS:
-        print(f"[*] pkg install -y {pkg}  ({purpose})")
-        session.event(f"setup: installing {pkg}")
-        code, cancelled, _ = run_stream(
-            ["pkg", "install", "-y", pkg], timeout=600,
-            on_line=lambda ln: session.tool_line(ln),
-        )
-        if cancelled:
-            results[pkg] = "cancelled"
-            break
-        results[pkg] = "ok" if code == 0 else "failed"
-
-    # 3) summary + refresh capability cache
-    session.section("SETUP RESULT")
-    ok_list = [p for p, r in results.items() if r == "ok"]
-    bad_list = [p for p, r in results.items() if r != "ok"]
-    for pkg in ok_list:
-        session.finding("setup", f"installed: {pkg}")
-    for pkg in bad_list:
-        session.event(f"setup: {pkg} NOT installed ({results[pkg]})", "WARN")
-
-    sysinfo.collect(force=True)
-    caps = app.caps = sysinfo.collect(force=True)
+    # refresh capability cache so menus/diagnostics reflect the new reality
+    app.caps = sysinfo.collect(force=True)
+    installed = sysinfo.installed_tools(app.caps)
+    session.finding("setup", f"tools available after setup: {len(installed)}")
 
     print("\n=== Setup summary ===")
-    print(f"  installed : {', '.join(ok_list) or 'none'}")
-    if bad_list:
-        print(f"  missing   : {', '.join(bad_list)}")
+    print(f"  tools now available: {', '.join(installed) or 'none'}")
+    missing = sysinfo.missing_tools(app.caps)
+    if missing:
+        print(f"  still missing      : {', '.join(missing)}")
     print("\nNotes:")
-    print("  * Pixie dust / deauth / MITM need root or a monitor-mode adapter.")
-    print("  * For wifi scanning without root, install the Termux:API app and")
-    print("    run: pkg install termux-api")
-    print("  * For the LLM features: ollama serve + ollama pull "
-          + str(app.config.get('ollama', 'model')))
-    session.event("setup: finished", "OK")
-    return results
+    print("  * Source builds (aircrack-ng/reaver/hcx tools) need --full and")
+    print("    take 10-40 min on-device. Failures are recorded, never fatal.")
+    print("  * bluez is experimental (removed from all Termux repos).")
+    print("  * dsniff is gone upstream; RedOps bundles its own ARP/DNS spoofers.")
+    print("  * Wi-Fi scanning without root: Termux:API app + termux-api pkg.")
+    print(f"  * LLM features: ollama serve + ollama pull "
+          f"{app.config.get('ollama', 'model')}")
+    print("  * Verify capability on-device: python3 redops.py --diagnose")
+    return {"code": code, "cancelled": cancelled}

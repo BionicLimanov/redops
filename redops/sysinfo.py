@@ -17,26 +17,29 @@ from .config import PROFILE_FILE
 
 CACHE_TTL = 3600
 
-# tool -> purpose (for the summary and the installer)
+# tool -> purpose (for the summary and the diagnostics report).
+# Repo reality (verified 2026-12-21): termux-main has nmap/net-tools/etc.,
+# termux-root (pkg install root-repo) has iptables/tcpdump/iw/pixiewps etc.
+# aircrack-ng/reaver/bully/hcx*/bluez were REMOVED upstream -> source builds
+# via install.sh --full; dsniff is dead -> bundled fallbacks in redops/tools/.
 TOOLS = {
-    "nmap": "network discovery & port scan",
-    "aireplay-ng": "deauth / jammer engine (aircrack-ng)",
-    "airodump-ng": "wifi capture (aircrack-ng)",
-    "reaver": "WPS PIN brute force",
-    "bully": "WPS PIN brute force (alternative)",
-    "hcxdumptool": "WPS / pixie-dust frame capture",
-    "hcxpcapngtool": "capture -> hash conversion (hcxtools)",
+    "nmap": "network discovery & port scan (termux-main)",
+    "aireplay-ng": "deauth / jammer engine (aircrack-ng source build)",
+    "airodump-ng": "wifi capture (aircrack-ng source build)",
+    "reaver": "WPS PIN brute force (source build)",
+    "bully": "WPS PIN brute force alternative (source build)",
+    "hcxdumptool": "WPS / pixie-dust frame capture (source build)",
+    "hcxpcapngtool": "capture conversion (hcxtools source build)",
     "hcxpcaptool": "capture -> .ess conversion (pixiewps input)",
-    "pixiewps": "offline WPS PIN recovery (pixie dust)",
-    "arpspoof": "ARP spoofing (dsniff)",
-    "dnsspoof": "DNS spoofing (dsniff)",
-    "bettercap": "MITM suite",
-    "bluetoothctl": "bluetooth control (bluez)",
-    "hcitool": "bluetooth inquiry (bluez)",
-    "l2ping": "bluetooth probe / flood (bluez)",
-    "iw": "wifi interface control (monitor mode)",
-    "iptables": "port redirect (sslstrip support)",
-    "mdk3": "wifi flood toolkit",
+    "pixiewps": "offline WPS PIN recovery (termux-root repo)",
+    "arpspoof": "ARP spoofing (dsniff; bundled fallback built-in)",
+    "dnsspoof": "DNS spoofing (dsniff; bundled fallback built-in)",
+    "bluetoothctl": "bluetooth control (bluez; experimental source build)",
+    "hcitool": "bluetooth inquiry (bluez; experimental)",
+    "l2ping": "bluetooth probe / flood (bluez; experimental)",
+    "iw": "wifi interface control (termux-root repo)",
+    "iptables": "port redirect (termux-root repo)",
+    "tcpdump": "packet capture (termux-root repo)",
     "termux-wifi-scaninfo": "wifi scan via Termux:API app",
 }
 

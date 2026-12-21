@@ -8,7 +8,11 @@ Status board:
 
 ## Spec
 
-Requires `bluez` package (`bluetoothctl`, `hcitool`, `l2ping`).
+Requires `bluez` (`bluetoothctl`, `hcitool`, `l2ping`). **Reality check
+2026-12-21:** bluez was removed from ALL Termux repos, so the binaries
+only exist after `bash install.sh --full` (experimental meson source
+build). Without them the module degrades with a clear message — never
+promises BT attacks silently.
 
 | Action | Command | Notes |
 |--------|---------|-------|

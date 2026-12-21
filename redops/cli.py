@@ -296,10 +296,20 @@ class App:
         target = _ask("  victim IP: ", validator=_is_ip)
         sslstrip = _ask_yn("  enable sslstrip (HTTPS downgrade)? ",
                            bool(self.caps.get("root")))
+        dns_raw = _ask("  DNS spoof rules (example.com=10.0.0.99, blank=skip): ",
+                       default="")
+        dns_rules = {}
+        for pair in (dns_raw or "").split(","):
+            if "=" in pair:
+                dom, ip = pair.split("=", 1)
+                dom, ip = dom.strip().lower().lstrip("."), ip.strip()
+                if dom and ip:
+                    dns_rules[dom] = ip
         duration = _ask_int("  duration seconds (0 = until stopped) [0]: ",
                             default=0, lo=0, hi=86400)
         mitm.run_mitm(self, target, gateway, iface,
-                      sslstrip=sslstrip, duration=duration)
+                      sslstrip=sslstrip, duration=duration,
+                      dns_rules=dns_rules or None)
 
     def wizard_bluetooth(self):
         devices = bluetooth.scan(self)
@@ -358,7 +368,10 @@ class App:
                 print("  [!] generation failed - is the model loaded?")
 
     def wizard_setup(self):
-        installer.run_setup(self)
+        full = _ask_yn(
+            "  full setup incl. source builds (aircrack-ng, reaver, hcx "
+            "tools, experimental bluez)? (~10-40 min) ", False)
+        installer.run_setup(self, full=full)
 
     def rescan_capabilities(self):
         self.caps = sysinfo.collect(force=True,
