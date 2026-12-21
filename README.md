@@ -39,8 +39,9 @@ and finalizes the session TXT. A second `Ctrl+C` forces exit.
 ## Quick start on Termux
 
 ```bash
-# 1. copy this folder to the device, e.g.
-cp -r "security tools" ~/redops && cd ~/redops
+# 1. clone on the device (Infinix GT 30 Pro etc.)
+pkg install -y git
+cd ~ && git clone https://github.com/BionicLimanov/redops && cd redops
 
 # 2. one-time setup (installs engines from the Termux repo)
 bash install.sh
@@ -54,6 +55,8 @@ ollama pull qwen3.5:0.8b
 # 4. run
 python3 redops.py
 ```
+
+> Updating later: `cd ~/redops && git pull`
 
 ## One-click flow example
 

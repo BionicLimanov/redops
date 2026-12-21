@@ -5,13 +5,12 @@ Status board:
 - [ ] T-00 … T-08 executed on a real Termux/Android device (Infinix GT 30 Pro)
 - [ ] v0.1.0 tag
 
-## Pre-flight (copy to device)
+## Pre-flight (on the device)
 
 ```bash
-# from a computer with adb:
-adb push "security tools" /sdcard/redops
-# inside Termux:
-cd /sdcard && cp -r redops ~ && cd ~/redops
+# inside Termux on the Infinix GT 30 Pro:
+pkg install -y git
+cd ~ && git clone https://github.com/BionicLimanov/redops && cd redops
 bash install.sh
 ```
 

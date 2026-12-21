@@ -13,6 +13,8 @@
 - **Language:** Python 3, **stdlib only** (no pip dependencies by design)
 - **CLI language:** English (user decision 2026-12-21)
 - **Entry point:** `redops.py` → `redops/cli.py`
+- **Repository:** https://github.com/BionicLimanov/redops (branch `main`;
+  the device installs/updates via `git clone` / `git pull`)
 - **Session logs:** `logs/SESS_<timestamp>_OP.txt` (one file per session)
 
 ## Target device profile (confirmed 2026-12-21)
