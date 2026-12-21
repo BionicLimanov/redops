@@ -1,0 +1,9 @@
+# Keep shell scripts LF everywhere (CRLF breaks bash on Termux/Linux)
+*.sh text eol=lf
+
+# Python entry points / tools must stay LF too (harmless but consistent)
+*.py text eol=lf
+
+# Never treat session logs / diagnostics as source
+logs/** text
+diagnostics/** text
