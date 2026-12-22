@@ -81,6 +81,7 @@ Key invariants (do not break):
 | 04-bluetooth.md | bluetooth module | implemented — pending device test |
 | 05-ollama.md | assistant, report, ollama_client | implemented — pending device test |
 | 06-testing-release.md | on-device test checklist, v0.1.0 | checklist defined — not executed |
+| 07-ghosttrack-osint.md | vendored GhostTrack + stdlib OSINT adapter | implemented — pending device test |
 
 **Nothing has been executed on a real device yet.** The next session should
 start with T-00 (`python3 redops.py --diagnose` on the Infinix GT 30 Pro,
@@ -103,6 +104,7 @@ send the DIAG file back), then `docs/06-testing-release.md`.
 | 2026-12-21 | Added `bundled_dnsspoof.py` (stdlib DNS responder) | dsniff is gone upstream; keeps DNS-hijack part of MITM alive (needs root for UDP/53) |
 | 2026-12-21 | ANSI colour layer (`redops/ui.py`, install.sh) with auto-disable (non-tty / NO_COLOR / dumb TERM); session log strips ANSI so TXT stays clean | user asked for "lebih berwarna"; colours must never pollute logs |
 | 2026-12-21 | One-click automation audit: interface auto-picked, AP auto-selected (strongest WPS), gateway auto-detected, victim auto-picked from kernel ARP/neighbour table, full DNS hijack default (`*` rule), pixie dust auto-falls back to PIN brute force, recon runs every available scan, no manual typing except true last resorts | user: "jangan sampai user mengisi manual - audit semua flow, yang bisa diotomasikan diotomasikan" |
+| 2026-12-22 | GhostTrack (HunxByts) vendored as `third_party/GhostTrack` + stdlib adapter `redops/attacks/ghosttrack.py` (menu 10): all 4 features (public IP, IP geo, phone, username sweep) reimplemented on urllib because upstream deps (requests/phonenumbers) are absent from Termux repos; phonenumbers installed best-effort via pip with offline fallback engine | user: "integrate dengan cara clone + pastikan semua feature berfungsi di device non-root" — all features are network/offline, root-free |
 
 ## Known risks / open questions
 

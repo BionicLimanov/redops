@@ -141,6 +141,22 @@ for p in $MAIN_PKGS $ROOT_PKGS; do
   fi
 done
 
+# OSINT phone tracker: `phonenumbers` is pure Python but NOT in the Termux
+# repos, so install it via pip best effort. Without it the RedOps OSINT
+# module still works through its built-in offline fallback engine.
+if command -v pip >/dev/null 2>&1; then
+  if pip install phonenumbers >/dev/null 2>&1; then
+    ok "phonenumbers (OSINT phone tracker, full metadata)"
+  else
+    miss "phonenumbers (OSINT phone tracker will use offline fallback)"
+  fi
+else
+  pkg install -y python-pip >/dev/null 2>&1 && \
+    pip install phonenumbers >/dev/null 2>&1 \
+    && ok "phonenumbers (OSINT phone tracker)" \
+    || miss "pip unavailable (OSINT phone tracker uses offline fallback)"
+fi
+
 # ----------------------------------------------------------------------------
 if [ "$FULL" = "1" ]; then
   say "Phase 2b: build dependencies (--full)"

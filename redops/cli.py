@@ -25,6 +25,7 @@ from . import runner
 from . import sysinfo
 from . import ui
 from .attacks import bluetooth, jammer, mitm, recon, wps
+from .attacks import ghosttrack
 from .config import Config
 from .runner import CANCEL, active_count, kill_active_processes
 from .session import Session
@@ -450,6 +451,36 @@ class App:
             "tools, experimental bluez)? (~10-40 min) ", False)
         installer.run_setup(self, full=full)
 
+    def wizard_osint(self):
+        """GhostTrack OSINT: ip / phone / username reconnaissance.
+
+        OSINT targets live outside the device, so they cannot be derived
+        from it - but anything the session already knows (a victim IP from
+        MITM, a detected gateway) is offered as the default instead of
+        making the user type from scratch.
+        """
+        print(ui.section("GHOSTTRACK OSINT"))
+        print("  1) show my public IP    2) IP tracker")
+        print("  3) phone number tracker 4) username tracker")
+        print("  0) back")
+        choice = _ask("  choose [0]: ", default="0")
+        if choice == "1":
+            ghosttrack.show_public_ip(self)
+        elif choice == "2":
+            gw, _my = recon.default_gateway()
+            known = self.session.data.get("mitm_target") or gw or ""
+            ip = _ask(f"  target IP [{known or '8.8.8.8'}]: ",
+                      default=known or "8.8.8.8", validator=_is_ip)
+            ghosttrack.ip_track(self, ip)
+        elif choice == "3":
+            num = _ask("  phone number (e.g. +628123456789): ", default="")
+            if num:
+                ghosttrack.phone_track(self, num)
+        elif choice == "4":
+            user = _ask("  username to probe: ", default="")
+            if user:
+                ghosttrack.username_track(self, user)
+
     def rescan_capabilities(self):
         self.caps = sysinfo.collect(force=True,
                                     ollama_host=self.config.get("ollama", "host"))
@@ -478,6 +509,7 @@ class App:
             ("7", "Session report", "view + LLM summary", "blue"),
             ("8", "Re-run capability scan", "", "blue"),
             ("9", "Setup / install tools", "", "green"),
+            ("10", "OSINT / GhostTrack", "ip / phone / username tracking", "magenta"),
             ("0", "Exit", "graceful shutdown", "yellow"),
         ]
         for num, title, desc, color in opts:
@@ -499,6 +531,7 @@ class App:
             "7": self.wizard_report,
             "8": self.rescan_capabilities,
             "9": self.wizard_setup,
+            "10": self.wizard_osint,
         }
         while True:
             self._print_menu()
